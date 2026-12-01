@@ -113,18 +113,33 @@ class YnabBudgetWatcher(
         var notifiedIds = existingState.notifiedTransactionIds
         var sentCount = 0
         var notifyFailed = false
+        val newTransactionIds = newTransactions.map { it.id }.toSet()
 
         for (transaction in newTransactions) {
+            if (!YnabWatcherNotifyFilter.shouldSendNewNotification(
+                    transaction,
+                    notifiedIds,
+                    newTransactionIds,
+                )
+            ) {
+                notifiedIds = notifiedIds + YnabWatcherNotifyFilter.idsToMarkNotified(transaction)
+                log.debug {
+                    "YNAB watcher: skipping duplicate notification for ${transaction.id} " +
+                        "(matched=${transaction.matchedTransactionId}, importId=${transaction.importId})"
+                }
+                continue
+            }
+
             try {
                 val message = messageFormatter.format(watcherSettings, transaction, currency)
                 telegramApi.sendMessage(
                     chatId = ChatId.IntegerId(watcherSettings.telegramChatId),
                     text = message.message,
                     parseMode = ParseMode.Html,
-                    disableNotification = !message.notifyTelegramApp,
+                    disableNotification = false,
                     replyMarkup = message.markup,
                 )
-                notifiedIds = notifiedIds + transaction.id
+                notifiedIds = notifiedIds + YnabWatcherNotifyFilter.idsToMarkNotified(transaction)
                 sentCount++
                 stateRepo.save(
                     existingState.copy(

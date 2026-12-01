@@ -20,26 +20,30 @@ class JacksonFileYnabWatcherStateRepository(
         }
 
     override suspend fun load(budgetId: String): YnabWatcherState? {
-        if (!path.exists()) {
-            return null
-        }
-        val states = objectMapper.readValue<List<YnabWatcherState>>(path.readText())
+        val states = readStatesOrEmpty()
         return states.find { it.budgetId == budgetId }
     }
 
     override suspend fun save(state: YnabWatcherState) {
         val states =
-            if (path.exists()) {
-                objectMapper.readValue<List<YnabWatcherState>>(path.readText())
-                    .filterNot { it.budgetId == state.budgetId }
-            } else {
-                emptyList()
-            }
+            readStatesOrEmpty()
+                .filterNot { it.budgetId == state.budgetId }
         path.writeText(
             objectMapper.writeValueAsString(states + state),
             Charsets.UTF_8,
             StandardOpenOption.TRUNCATE_EXISTING,
             StandardOpenOption.CREATE,
         )
+    }
+
+    private fun readStatesOrEmpty(): List<YnabWatcherState> {
+        if (!path.exists()) {
+            return emptyList()
+        }
+        val text = path.readText().trim()
+        if (text.isEmpty()) {
+            return emptyList()
+        }
+        return objectMapper.readValue(text)
     }
 }

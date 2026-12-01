@@ -9,7 +9,6 @@ import io.github.smaugfm.monobudget.common.model.financial.Amount
 import io.github.smaugfm.monobudget.common.model.settings.YnabBudgetWatcherSettings
 import io.github.smaugfm.monobudget.common.model.telegram.MessageWithReplyKeyboard
 import io.github.smaugfm.monobudget.common.transaction.TransactionMessageFormatter.Companion.formatBudget
-import io.github.smaugfm.monobudget.ynab.model.YnabCleared
 import io.github.smaugfm.monobudget.ynab.model.YnabTransactionDetail
 import org.koin.core.annotation.Single
 import java.util.Currency
@@ -78,7 +77,7 @@ class YnabWatcherMessageFormatter(
                     ),
                 ),
             markup = replyKeyboard(transaction),
-            notifyTelegramApp = shouldNotify(transaction),
+            notifyTelegramApp = true,
         )
     }
 
@@ -106,9 +105,6 @@ class YnabWatcherMessageFormatter(
             ),
         )
     }
-
-    fun shouldNotify(transaction: YnabTransactionDetail): Boolean =
-        transaction.categoryId == null || transaction.cleared == YnabCleared.Uncleared
 
     fun replyKeyboard(transaction: YnabTransactionDetail): InlineKeyboardMarkup {
         val pressed = PressedButtons(null)
